@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+input:focus {
+  outline: none;
+}
+select:focus {
+  outline: none;
+}
+
+button {
+  cursor: pointer;
+}
