@@ -70,7 +70,6 @@ router.post('/signup', async (req, res) => {
           password: hash,
         })
         .then((doc) => {
-          console.log(doc)
           const token = assignSignature({ _id: doc.insertedId })
           res.status(200).json(token)
         })

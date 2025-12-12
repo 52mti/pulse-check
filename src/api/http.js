@@ -11,7 +11,7 @@ export const fetchCoaches = async () => {
     return { data: { data: cacheClients } }
   }
   return axios.get('/coaches').then((res) => {
-    sessionStorage.setItem('coaches', JSON.stringify(res.data.data))
+    sessionStorage.setItem('coaches', JSON.stringify(res.data.data || []))
     return res
   })
 }

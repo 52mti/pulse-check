@@ -26,10 +26,13 @@ const Dashboard = () => {
   )
 
   const [selectedMonth, setSelectedMonth] = useState(defaultMonth)
-  const [filterState, setFilterState] = useState('all')
+  const [filterState, setFilterState] = useState('all') // all, completed, missing
   const [weeklyChecks, setWeeklyChecks] = useState([])
 
   useEffect(() => {
+    if (!selectedCoachId) {
+      return
+    }
     fetchWeeklyCheckList(year, week, selectedCoachId).then((res) => {
       setWeeklyChecks(res.data)
     })
@@ -38,6 +41,18 @@ const Dashboard = () => {
   const handleChangeMonth = (e) => {
     setSelectedMonth(e.target.value)
   }
+
+  const filteredWeeklyChecks = weeklyChecks.filter((weeklyCheck) => {
+    if (filterState.toLowerCase() === 'all') {
+      return true
+    }
+    if (filterState.toLowerCase() === 'completed') {
+      return weeklyCheck
+    }
+    if (filterState.toLowerCase() === 'missing') {
+      return !weeklyCheck
+    }
+  })
 
   if (!selectedCoachId) {
     return (
@@ -213,7 +228,8 @@ const Dashboard = () => {
           </div>
         </div>
         <ol className="mt-px ">
-          {weeklyChecks.map((weeklyCheck) => {
+          {filteredWeeklyChecks.length === 0 && <p className='text-center py-6.5 bg-white'>No item matches the filter.</p>}
+          {filteredWeeklyChecks.length > 0 && filteredWeeklyChecks.map((weeklyCheck) => {
             return (
               <li
                 key={weeklyCheck.email}

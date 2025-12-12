@@ -16,7 +16,6 @@ const Leaderboard = () => {
   useEffect(() => {
     // fetch table data
     fetchLeaderboardData(month).then((res) => {
-      console.log(res)
       setBoardData(res.data)
     })
   }, [month])

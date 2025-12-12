@@ -81,6 +81,9 @@ const Responses = () => {
     if (endDate) {
       payload.endDate = new Date(endDate).toISOString()
     }
+    if (!payload.clientId) {
+      return
+    }
     fetchPluseChecks(payload).then((res) => {
       setPulseChecks(res.data.data)
     })
