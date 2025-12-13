@@ -45,6 +45,9 @@ const Dashboard = () => {
   }, [selectedCoachId])
 
   useEffect(() => {
+    if (!selectedCoachId) {
+      return
+    }
     fetchCoachMetrics(selectedMonth, selectedCoachId).then((res) => {
       setCoachMetrics(res.data)
     })
@@ -171,7 +174,7 @@ const Dashboard = () => {
                   {Math.round(
                     (
                       coachMetrics.monthlyCompleted /
-                      coachMetrics.monthlyExpected || 0
+                        coachMetrics.monthlyExpected || 0
                     ).toFixed(2) * 100
                   )}
                   %
@@ -188,8 +191,13 @@ const Dashboard = () => {
             [&::-webkit-progress-bar]:bg-gray-200
             [&::-webkit-progress-value]:bg-blue-600
             [&::-moz-progress-bar]:bg-blue-600"
-            value={4}
-            max={10}
+            value={Math.round(
+              (
+                coachMetrics.monthlyCompleted / coachMetrics.monthlyExpected ||
+                0
+              ).toFixed(2) * 100
+            )}
+            max={100}
           ></progress>
         </div>
         <div
@@ -239,7 +247,7 @@ const Dashboard = () => {
                   {Math.round(
                     (
                       coachMetrics.allTimeCompleted /
-                      coachMetrics.allTimeExpected || 0
+                        coachMetrics.allTimeExpected || 0
                     ).toFixed(2) * 100
                   )}
                   %
