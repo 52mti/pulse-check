@@ -7,6 +7,7 @@ import path from 'node:path'
 import clientRouter from './routes/clients.js'
 import coachRouter from './routes/coaches.js'
 import pulseCheckRouter from './routes/pulseChecks.js'
+import webhookRouter from './routes/webhook.js'
 
 const __dirname = path.resolve()
 const app = express()
@@ -14,7 +15,13 @@ const app = express()
 app.use(cors())
 app.use(express.static('dist'))
 app.use(morgan('dev'))
-app.use(express.json())
+app.use(
+  express.json({
+    verify: (req, res, buf) => {
+      req.rawBody = buf
+    },
+  })
+)
 
 // --- client side route ---
 const clientRoutes = ['/', '/leaderboard', '/responses', '/admin']
@@ -28,27 +35,13 @@ clientRoutes.forEach((route) => {
 app.use('/clients', clientRouter)
 app.use('/coaches', coachRouter)
 app.use('/pulse-checks', pulseCheckRouter)
+app.use('/hook', webhookRouter)
 
-// --- webhook for typeform ---
-app.post(
-  '/hook/pulse-check',
-  // cors({
-  //   origin: 'https://www.typeform.com',
-  //   optionsSuccessStatus: 200
-  // }),
-  async (req, res) => {
-    res.status(200).json({
-      message: 'success',
-    })
-  }
-)
- 
 // 404
 app.use((req, res, next) => {
   if (req.method === 'OPTIONS') {
     return next()
   }
-  // todo: redirect to 404
   res.sendFile(path.join(__dirname, 'views', '404.html'))
 })
 

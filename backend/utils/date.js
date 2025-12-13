@@ -1,3 +1,12 @@
+export const getWeekNumber = (d) => {
+  d = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7))
+  var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
+  var weekNo = Math.ceil(((d - yearStart) / 86400000 + 1) / 7)
+  return { year: d.getUTCFullYear(), week: weekNo }
+}
+
+
 export const getDateRangeOfWeek = (week, year) => {
   // assum monday is the start day of the year
   const date = new Date(year, 0, 1 + (week - 1) * 7)
