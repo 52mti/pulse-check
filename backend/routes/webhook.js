@@ -1,6 +1,6 @@
 import express from 'express'
 import { createHmac } from 'node:crypto'
-import { getWeekNumber } from '../utils/date'
+import { getWeekNumber } from '../utils/date.js'
 import db from '../bd.js'
 
 const webhookRouter = express.Router()
@@ -62,10 +62,13 @@ webhookRouter.post('/pulse-check', async (req, res, next) => {
   db.collection('clients')
     .findOne({ email })
     .then((res) => {
-      pulseCheck.clientId = res._id
+      if (!res) {
+        throw new Error('No user mathes the email address')
+      }
+      pulseCheck.clientId = res?._id
     })
     .then(() => {
-      db.collection('pulseChecks').insertOne(pulseCheck).then()
+      return db.collection('pulseChecks').insertOne(pulseCheck)
     })
     .then(() => {
       res.status(200).json({
