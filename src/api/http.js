@@ -32,6 +32,12 @@ export const fetchWeeklyCheckList = (year, week, coachId) => {
   })
 }
 
+export const fetchCoachMetrics = (month, coachId) => {
+  return axios.get(`/pulse-checks/metrics/${coachId}`, {
+    params: { month: month },
+  })
+}
+
 export const fetchClients = (query) => {
   return axios.get('/clients', {
     params: query,

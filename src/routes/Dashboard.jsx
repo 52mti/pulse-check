@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 
 import useCoaches from '../hooks/useCoaches'
-import { fetchWeeklyCheckList } from '../api/http'
+import { fetchWeeklyCheckList, fetchCoachMetrics } from '../api/http'
 import { getWeekNumber } from '../utils/date'
 
 const defaultMonth = `${new Date().getFullYear()}-${String(
@@ -28,6 +28,12 @@ const Dashboard = () => {
   const [selectedMonth, setSelectedMonth] = useState(defaultMonth)
   const [filterState, setFilterState] = useState('all') // all, completed, missing
   const [weeklyChecks, setWeeklyChecks] = useState([])
+  const [coachMetrics, setCoachMetrics] = useState({
+    monthlyExpected: 0,
+    monthlyCompleted: 0,
+    allTimeExpected: 0,
+    allTimeCompleted: 0,
+  })
 
   useEffect(() => {
     if (!selectedCoachId) {
@@ -38,9 +44,21 @@ const Dashboard = () => {
     })
   }, [selectedCoachId])
 
+  useEffect(() => {
+    fetchCoachMetrics(selectedMonth, selectedCoachId).then((res) => {
+      setCoachMetrics(res.data)
+    })
+  }, [selectedMonth, selectedCoachId])
+
   const handleChangeMonth = (e) => {
     setSelectedMonth(e.target.value)
   }
+
+  const hitMonthGoal =
+    coachMetrics.monthlyCompleted / coachMetrics.monthlyExpected >= 0.8
+  const neededSurvey =
+    Math.ceil(coachMetrics.monthlyExpected * 0.8) -
+    coachMetrics.monthlyCompleted
 
   const filteredWeeklyChecks = weeklyChecks.filter((weeklyCheck) => {
     if (filterState.toLowerCase() === 'all') {
@@ -150,9 +168,18 @@ const Dashboard = () => {
               </div>
               <div>
                 <span className="text-2xl font-bold tracking-tighter mr-2">
-                  81%
+                  {Math.round(
+                    (
+                      coachMetrics.monthlyCompleted /
+                      coachMetrics.monthlyExpected || 0
+                    ).toFixed(2) * 100
+                  )}
+                  %
                 </span>
-                <span className="text-gray-500 text-sm">(13/16)</span>
+                <span className="text-gray-500 text-sm">
+                  ({coachMetrics.monthlyCompleted}/
+                  {coachMetrics.monthlyExpected})
+                </span>
               </div>
             </div>
           </div>
@@ -165,10 +192,24 @@ const Dashboard = () => {
             max={10}
           ></progress>
         </div>
-        <div className="shadow-sm rounded-xl p-4 w-1/3 bg-white border-green-500 border-2">
+        <div
+          className={`shadow-sm rounded-xl p-4 w-1/3 border-2 ${
+            hitMonthGoal
+              ? 'bg-green-50 border-green-400'
+              : 'bg-white border-orange-200'
+          }`}
+        >
           <div className="flex items-center space-x-4">
-            <span className="p-3 bg-green-100 rounded-md ">
-              <Trophy className="text-green-600" />
+            <span
+              className={`p-3 bg-green-100 rounded-md ${
+                hitMonthGoal ? 'bg-green-200' : 'bg-red-100'
+              }`}
+            >
+              <Trophy
+                className={`${
+                  hitMonthGoal ? 'text-green-700' : 'text-red-600'
+                }`}
+              />
             </span>
             <div className="py-px flex flex-col justify-between leading-none">
               <div className="text-gray-500 text-sm font-semibold">
@@ -176,13 +217,15 @@ const Dashboard = () => {
               </div>
               <div>
                 <span className="text-4xl font-bold tracking-tighter mr-2 uppercase">
-                  Goal Hit!
+                  {hitMonthGoal ? 'Goal Hit!' : neededSurvey}
                 </span>
               </div>
             </div>
           </div>
         </div>
-        <div className="shadow-sm rounded-xl p-4 w-1/3 bg-white">
+        <div
+          className={`overflow-hidden shadow-sm rounded-xl p-4 w-1/3 bg-white`}
+        >
           <div className="flex items-center space-x-4">
             <span className="p-3 bg-purple-100 rounded-md ">
               <TrendingUp className="text-purple-600" />
@@ -193,7 +236,13 @@ const Dashboard = () => {
               </div>
               <div>
                 <span className="text-2xl font-bold tracking-tighter mr-2">
-                  81%
+                  {Math.round(
+                    (
+                      coachMetrics.allTimeCompleted /
+                      coachMetrics.allTimeExpected || 0
+                    ).toFixed(2) * 100
+                  )}
+                  %
                 </span>
               </div>
             </div>
@@ -228,38 +277,45 @@ const Dashboard = () => {
           </div>
         </div>
         <ol className="mt-px ">
-          {filteredWeeklyChecks.length === 0 && <p className='text-center py-6.5 bg-white'>No item matches the filter.</p>}
-          {filteredWeeklyChecks.length > 0 && filteredWeeklyChecks.map((weeklyCheck) => {
-            return (
-              <li
-                key={weeklyCheck.email}
-                className="px-5 py-4 flex items-center border-t border-gray-200 bg-red-50"
-              >
-                {weeklyCheck.finished ? (
-                  <CircleCheck className="text-green-400 size-5" />
-                ) : (
-                  <CircleX className="text-red-400 size-5" />
-                )}
-                <div className="mr-auto ml-3">
-                  <div className="font-bold">
-                    {weeklyCheck.firstName} {weeklyCheck.lastName}
+          {filteredWeeklyChecks.length === 0 && (
+            <p className="text-center py-6.5 bg-white">
+              No item matches the filter.
+            </p>
+          )}
+          {filteredWeeklyChecks.length > 0 &&
+            filteredWeeklyChecks.map((weeklyCheck) => {
+              return (
+                <li
+                  key={weeklyCheck.email}
+                  className={`px-5 py-4 flex items-center border-t border-gray-200 ${
+                    weeklyCheck.finished ? 'bg-white' : 'bg-red-50'
+                  }`}
+                >
+                  {weeklyCheck.finished ? (
+                    <CircleCheck className="text-green-400 size-5" />
+                  ) : (
+                    <CircleX className="text-red-400 size-5" />
+                  )}
+                  <div className="mr-auto ml-3">
+                    <div className="font-bold">
+                      {weeklyCheck.firstName} {weeklyCheck.lastName}
+                    </div>
+                    <div className="text-sm text-gray-500 font-medium">
+                      {weeklyCheck.email}
+                    </div>
                   </div>
-                  <div className="text-sm text-gray-500 font-medium">
-                    {weeklyCheck.email}
-                  </div>
-                </div>
-                {!weeklyCheck.finished && (
-                  <a
-                    href={`mailto:${weeklyCheck.email}?subject=Weekly Pulse Check Reminder`}
-                    className="cursor-pointer rounded-full flex items-center text-white leading-none py-1.5 px-4 bg-red-600 hover:bg-red-700 text-xs font-medium"
-                  >
-                    <Mail className="size-4 mr-1" />
-                    Follow Up
-                  </a>
-                )}
-              </li>
-            )
-          })}
+                  {!weeklyCheck.finished && (
+                    <a
+                      href={`mailto:${weeklyCheck.email}?subject=Weekly Pulse Check Reminder`}
+                      className="cursor-pointer rounded-full flex items-center text-white leading-none py-1.5 px-4 bg-red-600 hover:bg-red-700 text-xs font-medium"
+                    >
+                      <Mail className="size-4 mr-1" />
+                      Follow Up
+                    </a>
+                  )}
+                </li>
+              )
+            })}
         </ol>
       </section>
     </div>

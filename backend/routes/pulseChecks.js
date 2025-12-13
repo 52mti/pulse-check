@@ -1,7 +1,11 @@
 import express from 'express'
 import { ObjectId } from 'mongodb'
 import db from '../bd.js'
-import { getDateRangeOfWeek } from '../utils/date.js'
+import {
+  getDateRangeOfWeek,
+  getWeekNumber,
+  getFridaysInMonth,
+} from '../utils/date.js'
 
 const pulseCheckRouter = express.Router()
 
@@ -140,6 +144,54 @@ pulseCheckRouter.get('/stats/:month', async (req, res) => {
   })
 
   res.status(200).json(result)
+})
+
+pulseCheckRouter.get('/metrics/:coachId', async (req, res) => {
+  const coachId = req.params.coachId
+  const [year, month] = req.query.month
+    .split('-')
+    .map((i) => Number.parseInt(i))
+
+  let monthlyCompleted = 0
+  let monthlyExpected = 0
+
+  const fridaysInMonth = getFridaysInMonth(year, month - 1)
+  const assignedClients = await db
+    .collection('clients')
+    .find({ coachId: new ObjectId(coachId) })
+    .toArray()
+  const pulseChecks = await db
+    .collection('pulseChecks')
+    .find({
+      clientId: { $in: assignedClients.map((client) => client._id) },
+    })
+    .toArray()
+  const checkMap = new Map()
+  pulseChecks.forEach((pulseCheck) => {
+    checkMap.set(`${pulseCheck.clientId}_${pulseCheck.weekIdentifier}`, true)
+  })
+
+  assignedClients.forEach((assignedClient) => {
+    let activeWeek = 0
+    fridaysInMonth.forEach((friday) => {
+      if (assignedClient.startDate < friday) {
+        const { year, week } = getWeekNumber(friday)
+        const checkMapKey = `${assignedClient._id}_${year}-W${week}`
+        if (!assignedClient.endDate) {
+          activeWeek++
+          monthlyCompleted += checkMap.get(checkMapKey) ? 1 : 0
+        }
+        if (assignedClient.endDate > friday) {
+          activeWeek++
+          monthlyCompleted += checkMap.get(checkMapKey) ? 1 : 0
+        }
+      }
+    })
+    monthlyExpected += activeWeek
+  })
+  const allTimeCompleted = pulseChecks.length
+  const allTimeExpected = assignedClients.length * 12
+  res.status(200).json({ monthlyExpected, monthlyCompleted, allTimeExpected, allTimeCompleted })
 })
 
 export default pulseCheckRouter
